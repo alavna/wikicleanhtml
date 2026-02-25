@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WikiCleanHTML</title>
+  <style>
+    :root { --bg:#fafafa; --surface:#fff; --border:#e0e0e0; --text:#1a1a1a; --muted:#666; --accent:#2563eb; --accent2:#1d4ed8; --code:#f4f4f5; --r:8px; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+    .c { max-width:960px; margin:0 auto; padding:2rem 1.5rem; }
+    header { text-align:center; margin-bottom:2rem; }
+    header h1 { font-size:1.75rem; font-weight:700; letter-spacing:-0.02em; }
+    header p { color:var(--muted); font-size:0.95rem; margin-top:0.25rem; }
+    .controls { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:1.25rem; margin-bottom:1.5rem; }
+    .row { display:flex; gap:0.5rem; margin-bottom:1rem; }
+    .row input { flex:1; padding:0.6rem 0.85rem; border:1px solid var(--border); border-radius:var(--r); font-size:0.95rem; outline:none; }
+    .row input:focus { border-color:var(--accent); }
+    button { padding:0.6rem 1.2rem; border:none; border-radius:var(--r); font-size:0.9rem; font-weight:500; cursor:pointer; }
+    .bp { background:var(--accent); color:#fff; } .bp:hover { background:var(--accent2); } .bp:disabled { opacity:0.5; cursor:not-allowed; }
+    .bs { background:var(--code); color:var(--text); border:1px solid var(--border); } .bs:hover { background:var(--border); }
+    .toggles { display:flex; gap:1.25rem; flex-wrap:wrap; }
+    .tog { display:flex; align-items:center; gap:0.4rem; font-size:0.88rem; color:var(--muted); }
+    .tog input { accent-color:var(--accent); }
+    .status { text-align:center; padding:1rem; color:var(--muted); font-size:0.9rem; }
+    .status.err { color:#dc2626; }
+    .rh { display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; }
+    .rh h2 { font-size:1.15rem; font-weight:600; }
+    .rm { font-size:0.82rem; color:var(--muted); }
+    .rm a { color:var(--accent); text-decoration:none; } .rm a:hover { text-decoration:underline; }
+    .tabs { display:flex; border-bottom:1px solid var(--border); margin-bottom:1rem; }
+    .tab { padding:0.5rem 1rem; font-size:0.88rem; font-weight:500; color:var(--muted); background:none; border:none; border-bottom:2px solid transparent; cursor:pointer; border-radius:0; }
+    .tab.on { color:var(--accent); border-bottom-color:var(--accent); }
+    .tc { display:none; } .tc.on { display:block; }
+    .pane { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:1.5rem; min-height:200px; max-height:70vh; overflow-y:auto; }
+    .pane h1,.pane h2,.pane h3,.pane h4 { margin:1em 0 0.5em; line-height:1.3; }
+    .pane h1 { font-size:1.5rem; } .pane h2 { font-size:1.25rem; } .pane h3 { font-size:1.1rem; }
+    .pane p { margin:0.5em 0; }
+    .pane ul,.pane ol { margin:0.5em 0 0.5em 1.5em; }
+    .pane a { color:var(--accent); text-decoration:none; } .pane a:hover { text-decoration:underline; }
+    .pane img { max-width:100%; height:auto; border-radius:4px; margin:0.5em 0; }
+    .raw { position:relative; }
+    .raw pre { background:var(--code); border:1px solid var(--border); border-radius:var(--r); padding:1rem; font-size:0.82rem; line-height:1.5; overflow-x:auto; max-height:70vh; white-space:pre-wrap; word-break:break-word; }
+    .cpb { position:absolute; top:0.5rem; right:0.5rem; font-size:0.78rem; padding:0.3rem 0.7rem; }
+    .rc { margin-top:1rem; padding:0.75rem 1rem; background:var(--code); border-radius:var(--r); font-size:0.82rem; color:var(--muted); }
+    .rc span { margin-right:1rem; }
+    @media(max-width:600px) { .row{flex-direction:column;} .toggles{gap:0.75rem;} }
+  </style>
+</head>
+<body>
+<div class="c">
+  <header>
+    <h1>WikiCleanHTML</h1>
+    <p>Fetch and clean Wikipedia articles — no server required</p>
+  </header>
+  <div class="controls">
+    <div class="row">
+      <input type="text" id="ti" placeholder="Article title (e.g. Insulin)" autocomplete="off"/>
+      <button class="bp" id="fb" onclick="go()">Fetch</button>
+      <button class="bs" id="rb" onclick="goRandom()">Random</button>
+    </div>
+    <div class="toggles">
+      <label class="tog"><input type="checkbox" id="ki"/> Keep images</label>
+      <label class="tog"><input type="checkbox" id="kt"/> Keep tables</label>
+      <label class="tog"><input type="checkbox" id="kl" checked/> Keep links</label>
+    </div>
+  </div>
+  <div id="st" class="status" style="display:none"></div>
+  <div id="res" style="display:none">
+    <div class="rh"><h2 id="rt"></h2><span class="rm"><a id="sl" href="#" target="_blank" rel="noopener">View on Wikipedia</a></span></div>
+    <div class="tabs">
+      <button class="tab on" data-t="preview" onclick="stab('preview')">Preview</button>
+      <button class="tab" data-t="html" onclick="stab('html')">HTML</button>
+      <button class="tab" data-t="text" onclick="stab('text')">Plain Text</button>
+    </div>
+    <div id="t-preview" class="tc on"><div class="pane" id="pp"></div></div>
+    <div id="t-html" class="tc"><div class="raw"><button class="bs cpb" onclick="cp('hc')">Copy</button><pre id="hc"></pre></div></div>
+    <div id="t-text" class="tc"><div class="raw"><button class="bs cpb" onclick="cp('xc')">Copy</button><pre id="xc"></pre></div></div>
+    <div class="rc" id="rc"></div>
+  </div>
+</div>
+
+<!-- DOMPurify — all HTML is sanitized through this before DOM insertion -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.4/purify.min.js" crossorigin="anonymous"></script>
+<script>
+const WIKI_HTML = 'https://en.wikipedia.org/api/rest_v1/page/html/';
+const WIKI_RANDOM = 'https://en.wikipedia.org/w/api.php?action=query&list=random&rnnamespace=0&rnlimit=1&format=json&origin=*';
+const WIKI_BASE = 'https://en.wikipedia.org';
+
+const SAFE_TAGS = ['h1','h2','h3','h4','p','ul','ol','li','a','strong','em','b','i',
+                   'code','pre','blockquote','br','hr','dl','dt','dd','sup','sub'];
+
+function opts(){ return { ki:$('ki').checked, kt:$('kt').checked, kl:$('kl').checked }; }
+function $(id){ return document.getElementById(id); }
+function stat(m,e){ const s=$('st'); s.textContent=m; s.className='status'+(e?' err':''); s.style.display='block'; }
+function loading(b){ $('fb').disabled=b; $('rb').disabled=b; if(b) stat('Fetching...'); }
+
+function removeSels(doc, sels, counts, key){
+  sels.forEach(s=>{
+    const els = doc.querySelectorAll(s);
+    if(els.length){ counts[key]=(counts[key]||0)+els.length; els.forEach(e=>e.remove()); }
+  });
+}
+
+function cleanHTML(raw, o){
+  const doc = new DOMParser().parseFromString(raw, 'text/html');
+  const counts = {};
+
+  // Remove clutter
+  removeSels(doc, ['sup.reference','sup.noprint','.mw-cite-backlink'], counts, 'references');
+  removeSels(doc, ['.mw-editsection'], counts, 'edit_sections');
+  removeSels(doc, ['.hatnote'], counts, 'hatnotes');
+  removeSels(doc, ['.navbox','.navbox-styles'], counts, 'navboxes');
+  removeSels(doc, ['.sistersitebox'], counts, 'sistersiteboxes');
+  removeSels(doc, ['.sidebar'], counts, 'sidebars');
+  removeSels(doc, ['.mw-empty-elt'], counts, 'empty_elements');
+  removeSels(doc, ['.noprint'], counts, 'noprint');
+  removeSels(doc, ['.reflist','.refbegin','.references'], counts, 'reference_lists');
+  removeSels(doc, ['#catlinks','.catlinks'], counts, 'categories');
+  removeSels(doc, ['.mw-authority-control'], counts, 'authority_control');
+  removeSels(doc, ['.portal'], counts, 'portals');
+  removeSels(doc, ['.mbox-small','.ambox','.tmbox','.ombox','.cmbox','.dmbox','.imbox'], counts, 'message_boxes');
+  removeSels(doc, ['.mw-indicators','.mw-jump-link','.printfooter','.mw-footer','#mw-navigation','.mw-headline-anchor'], counts, 'misc');
+  removeSels(doc, ['link','meta','style','script'], counts, 'meta_tags');
+  removeSels(doc, ['#toc','.toc','.mw-table-of-contents','[role="navigation"]','nav'], counts, 'toc');
+  removeSels(doc, ['.infobox','.infobox-above','.infobox-data','.wikitable.infobox'], counts, 'infoboxes');
+  if(!o.ki) removeSels(doc, ['.thumb','.mw-file-element','.mw-file-description','figure','.gallerybox','.gallery'], counts, 'images');
+  if(!o.kt) removeSels(doc, ['table.wikitable','table.sortable','table'], counts, 'tables');
+
+  // Normalize links
+  doc.querySelectorAll('a').forEach(a=>{
+    if(!o.kl){ a.replaceWith(document.createTextNode(a.textContent)); return; }
+    let h=a.getAttribute('href')||'';
+    if(h.startsWith('./')) a.setAttribute('href', WIKI_BASE+'/wiki/'+h.slice(2));
+    else if(h.startsWith('/')) a.setAttribute('href', WIKI_BASE+h);
+    else if(h.startsWith('//')) a.setAttribute('href','https:'+h);
+    const resolved=a.getAttribute('href')||'';
+    if(resolved.startsWith('http') && !resolved.includes('wikipedia.org')){
+      a.setAttribute('rel','nofollow noopener'); a.setAttribute('target','_blank');
+    }
+    const rel=a.getAttribute('rel')||'';
+    if(rel && !rel.includes('nofollow')) a.removeAttribute('rel');
+  });
+
+  // Plain text before sanitization
+  const text = doc.body.textContent.replace(/\n{3,}/g,'\n\n').trim();
+
+  // Sanitize with DOMPurify
+  const allowed = [...SAFE_TAGS];
+  if(o.ki) allowed.push('img');
+  if(o.kt) allowed.push('table','thead','tbody','tr','th','td','caption');
+  const safeHtml = DOMPurify.sanitize(doc.body.innerHTML, {
+    ALLOWED_TAGS: allowed,
+    ALLOWED_ATTR: ['href','title','alt','src','target','rel'],
+  }).replace(/\n{3,}/g,'\n\n').trim();
+
+  Object.keys(counts).forEach(k=>{ if(!counts[k]) delete counts[k]; });
+  return { html: safeHtml, text, counts };
+}
+
+function show(title, data){
+  $('st').style.display='none';
+  $('res').style.display='block';
+  $('rt').textContent=title;
+  $('sl').href=WIKI_BASE+'/wiki/'+encodeURIComponent(title.replace(/ /g,'_'));
+
+  // Content is sanitized by DOMPurify in cleanHTML() above
+  const pp = $('pp');
+  pp.textContent = '';
+  const template = document.createElement('template');
+  template.innerHTML = data.html;
+  pp.appendChild(template.content);
+
+  $('hc').textContent=data.html;
+  $('xc').textContent=data.text;
+
+  const rc=$('rc');
+  const entries=Object.entries(data.counts);
+  if(entries.length){
+    rc.textContent='';
+    const b=document.createElement('strong'); b.textContent='Removed: '; rc.appendChild(b);
+    entries.forEach(([k,v])=>{ const s=document.createElement('span'); s.textContent=k+': '+v; rc.appendChild(s); });
+    rc.style.display='block';
+  } else rc.style.display='none';
+  stab('preview');
+}
+
+async function go(){
+  const title=$('ti').value.trim();
+  if(!title){ stat('Enter an article title.',true); return; }
+  loading(true);
+  try{
+    const r=await fetch(WIKI_HTML+encodeURIComponent(title.replace(/ /g,'_')));
+    if(!r.ok) throw new Error(r.status===404?'Article not found: '+title:'HTTP '+r.status);
+    show(title, cleanHTML(await r.text(), opts()));
+  }catch(e){ stat(e.message,true); $('res').style.display='none'; }
+  finally{ loading(false); }
+}
+
+async function goRandom(){
+  loading(true);
+  try{
+    const r=await fetch(WIKI_RANDOM);
+    if(!r.ok) throw new Error('Failed to get random title');
+    const title=(await r.json()).query.random[0].title;
+    $('ti').value=title;
+    const r2=await fetch(WIKI_HTML+encodeURIComponent(title.replace(/ /g,'_')));
+    if(!r2.ok) throw new Error('HTTP '+r2.status);
+    show(title, cleanHTML(await r2.text(), opts()));
+  }catch(e){ stat(e.message,true); $('res').style.display='none'; }
+  finally{ loading(false); }
+}
+
+function stab(n){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===n));
+  document.querySelectorAll('.tc').forEach(c=>c.classList.toggle('on',c.id==='t-'+n));
+}
+
+function cp(id){
+  navigator.clipboard.writeText($(id).textContent).then(()=>{
+    const b=$(id).closest('.raw').querySelector('.cpb');
+    b.textContent='Copied!'; setTimeout(()=>b.textContent='Copy',1500);
+  });
+}
+
+$('ti').addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
+</script>
+</body>
+</html>
